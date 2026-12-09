@@ -21,7 +21,7 @@ export async function googleJobs(query: string, location: string): Promise<Cand[
   u.searchParams.set("hl", "en");
   if (cfg.SERPAPI_GL) u.searchParams.set("gl", cfg.SERPAPI_GL);
   u.searchParams.set("api_key", cfg.SERPAPI_KEY);
-  const r = await fetch(u, { signal: AbortSignal.timeout(30000) });
+  const r = await fetch(u, { signal: AbortSignal.timeout(60000) });
   if (!r.ok) throw new Error(`SerpApi HTTP ${r.status}`);
   const data = await r.json();
   if (data.error && !String(data.error).includes("hasn't returned any results")) throw new Error(`SerpApi: ${data.error}`);
@@ -60,7 +60,7 @@ export async function tavilyBoards(query: string, location: string): Promise<Can
       include_domains: SITE_DOMAINS,
       time_range: cfg.MAX_POST_AGE_DAYS <= 7 ? "week" : "month",
     }),
-    signal: AbortSignal.timeout(30000),
+    signal: AbortSignal.timeout(60000),
   });
   if (!r.ok) throw new Error(`Tavily HTTP ${r.status}`);
   const data = await r.json();

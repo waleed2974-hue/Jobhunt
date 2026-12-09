@@ -8,9 +8,22 @@ import { extractEmails, normKey, staleReason } from "./text";
 
 const MAX_SCORE_PER_RUN = 40;
 
+const COUNTRIES = /^(uae|u\.a\.e\.?|united arab emirates|emirates|ksa|saudi arabia|qatar|oman|bahrain|kuwait|india|pakistan|uk|usa|united states|united kingdom)$/i;
+
+/** "Dubai Investment City (DIC), Dubai, UAE" → "Dubai". Job search engines need a city, not an address. */
+export function cityOf(loc: string): string {
+  const parts = (loc || "")
+    .replace(/\([^)]*\)/g, " ")
+    .split(/[,|/]/)
+    .map((p) => p.replace(/\s+/g, " ").trim())
+    .filter(Boolean);
+  const nonCountry = parts.filter((p) => !COUNTRIES.test(p));
+  return (nonCountry[nonCountry.length - 1] ?? parts[0] ?? "").slice(0, 40);
+}
+
 export function buildQueries(cv: Cv, prefs: Prefs): { query: string; location: string }[] {
   const roles = prefs.roles?.length ? prefs.roles : cv.target_roles;
-  const locs = prefs.locations?.length ? prefs.locations : [""];
+  const locs = [...new Set((prefs.locations?.length ? prefs.locations : [""]).map(cityOf))];
   const out: { query: string; location: string }[] = [];
   for (const r of roles) for (const l of locs) out.push({ query: r, location: l });
   return out.slice(0, Math.max(1, cfg.MAX_QUERIES));
@@ -78,14 +91,18 @@ export async function hunt(trigger: "cron" | "manual" | "telegram"): Promise<Hun
       tasks.push({ source: "job_boards", query, location, fn: () => tavilyBoards(query, location) });
   }
 
-  for (const t of tasks) {
+  // Run all searches at once so one slow source can't eat the time budget.
+  const settled = await Promise.allSettled(tasks.map((t) => t.fn()));
+  for (const [ti, t] of tasks.entries()) {
+    const res = settled[ti];
     let cands: Cand[] = [];
     let error: string | null = null;
-    try {
-      cands = await t.fn();
+    if (res.status === "fulfilled") {
+      cands = res.value;
       await addUsage("searches");
-    } catch (e) {
-      error = (e as Error).message.slice(0, 200);
+    } else {
+      const e = res.reason as Error;
+      error = (e?.name === "TimeoutError" ? `no answer within 60 s for "${t.query} ${t.location}"` : e?.message ?? String(e)).slice(0, 200);
       notes.push(`${t.source}: ${error}`);
     }
     results += cands.length;
