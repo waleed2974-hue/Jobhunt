@@ -12,8 +12,8 @@ const PER_IP = 5;
 const GLOBAL = 30;
 
 export async function POST(req: Request) {
-  if (cfg.ADMIN_PASSWORD.length < 12 || cfg.SESSION_SECRET.length < 32)
-    return bad("Server login is not configured (ADMIN_PASSWORD ≥ 12 chars, SESSION_SECRET ≥ 32 chars).", 500);
+  if (cfg.ADMIN_PASSWORD.length < 8 || cfg.SESSION_SECRET.length < 32)
+    return bad("Server login is not configured (ADMIN_PASSWORD ≥ 8 chars, SESSION_SECRET ≥ 32 chars).", 500);
   const ip = clientIp(req);
   const counts = await q1<{ ip_n: number; all_n: number }>(
     `select count(*) filter (where ip=$1)::int ip_n, count(*)::int all_n from login_attempts where at > now() - interval '${WINDOW}'`,

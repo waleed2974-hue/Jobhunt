@@ -39,7 +39,7 @@ export const cfg = {
 export function configStatus() {
   return {
     database: !!cfg.DATABASE_URL,
-    login: cfg.ADMIN_PASSWORD.length >= 12 && cfg.SESSION_SECRET.length >= 32,
+    login: cfg.ADMIN_PASSWORD.length >= 8 && cfg.SESSION_SECRET.length >= 32,
     cron: cfg.CRON_SECRET.length >= 16,
     telegram: !!cfg.TELEGRAM_BOT_TOKEN && !!cfg.OWNER_CHAT_ID && cfg.TELEGRAM_WEBHOOK_SECRET.length >= 16,
     groq: !!cfg.GROQ_API_KEY,
